@@ -1,0 +1,51 @@
+version: "3.9"
+
+services:
+  api:
+    build: .
+    container_name: pdd_api
+    restart: unless-stopped
+    env_file:
+      - pdd_app/.env
+    depends_on:
+      - db
+      - redis
+    expose:
+      - "8000"
+    mem_limit: 1.5g
+    cpus: 1.0
+
+  db:
+    image: postgres:15-alpine
+    container_name: pdd_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pdd_db
+      POSTGRES_USER: pdd_user
+      POSTGRES_PASSWORD: pdd_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    mem_limit: 1g
+    cpus: 0.7
+
+  redis:
+    image: redis:7-alpine
+    container_name: pdd_redis
+    restart: unless-stopped
+    command: redis-server --save "" --appendonly no
+    mem_limit: 256m
+    cpus: 0.3
+
+  nginx:
+    build: ./nginx
+    container_name: nginx
+    ports:
+      - "80:80"
+    restart: unless-stopped
+    depends_on:
+      - api
+    mem_limit: 128m
+    cpus: 0.2
+
+volumes:
+  postgres_data:
